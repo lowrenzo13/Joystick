@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Joystick</title>
+<style>
+:root{--bg:#f1f2f6;--panel:#fff;--text:#14161c;--muted:#666c7c;--line:#d8dbe4;--acc:#2b63f5;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d0f14;--panel:#181b23;--text:#eef0f6;--muted:#8b91a3;--line:#2a2e3a;--acc:#6f95ff}}
+:root[data-theme="dark"]{--bg:#0d0f14;--panel:#181b23;--text:#eef0f6;--muted:#8b91a3;--line:#2a2e3a;--acc:#6f95ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--text);font:600 14px/1.3 "Trebuchet MS",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none;touch-action:none}
+#bar{height:46px;flex:none;display:flex;align-items:center;gap:8px;padding:0 10px;background:var(--panel);border-bottom:1px solid var(--line)}
+#tabs{flex:1;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+#tabs button{flex:none;border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;padding:7px 12px;border-radius:999px}
+#tabs button[aria-pressed=true]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.pill,#gear{border:1px solid var(--line);background:transparent;color:var(--text);font:inherit;border-radius:999px;padding:7px 12px;display:flex;align-items:center;gap:7px}
+#gear{padding:7px 11px;font-size:16px}
+.dot{width:9px;height:9px;border-radius:50%;background:#9aa0b0}
+.pill[data-s=ready] .dot{background:#f5b82e}
+.pill[data-s=connecting] .dot{background:#f5b82e}
+.pill[data-s=connected] .dot{background:#2fd06b}
+#pad{flex:1;min-height:0;--u:min(9.2vh,5.6vw);display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:auto 1fr 1fr;padding:2vh 3vw;background:var(--pad);color:var(--lab)}
+#pad[data-lay=ps]{grid-template-areas:"sl sl mid mid sr sr" "dp dp mid mid fc fc" ". ls ls rs rs ."}
+#pad[data-lay=xb]{grid-template-areas:"sl sl mid mid sr sr" "ls ls mid mid fc fc" ". dp dp rs rs ."}
+#pad>*{place-self:center}
+.sl{grid-area:sl;justify-self:start!important;display:flex;gap:calc(var(--u)*.3);align-items:flex-end}
+.sr{grid-area:sr;justify-self:end!important;display:flex;gap:calc(var(--u)*.3);align-items:flex-end}
+.mid{grid-area:mid;align-self:start!important;display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:calc(var(--u)*.4) calc(var(--u)*.5);width:100%}
+.dp{grid-area:dp}.fc{grid-area:fc}.ls{grid-area:ls}.rs{grid-area:rs}
+.btn{background:var(--btn);color:var(--ink);display:grid;place-items:center;border-radius:50%;font-weight:700;touch-action:none;box-shadow:0 3px 0 rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.18);transition:transform .05s,filter .05s}
+.btn.on{transform:translateY(2px);filter:brightness(1.5);box-shadow:none}
+.sh{min-width:calc(var(--u)*2.6);height:calc(var(--u)*1.05);border-radius:calc(var(--u)*.5);font-size:calc(var(--u)*.42)}
+.sh.tr{height:calc(var(--u)*1.35);min-width:calc(var(--u)*2.9)}
+.m{border-radius:999px;padding:calc(var(--u)*.3) calc(var(--u)*.8);font-size:calc(var(--u)*.38);opacity:.92}
+.m.wide{flex-basis:78%;height:calc(var(--u)*1.2);border-radius:calc(var(--u)*.3)}
+.m.home{width:calc(var(--u)*1.1);height:calc(var(--u)*1.1);padding:0}
+.face{position:relative;width:calc(var(--u)*3.7);height:calc(var(--u)*3.7)}
+.face .btn{position:absolute;width:calc(var(--u)*1.4);height:calc(var(--u)*1.4);font-size:calc(var(--u)*.7)}
+.f0{--c:var(--f0);left:calc(var(--u)*1.15);bottom:0}.f3{--c:var(--f3);left:calc(var(--u)*1.15);top:0}
+.f1{--c:var(--f1);right:0;top:calc(var(--u)*1.15)}.f2{--c:var(--f2);left:0;top:calc(var(--u)*1.15)}
+.face .btn{color:var(--c)}
+#pad[data-model=x360] .face .btn{background:var(--c);color:#fff}
+.dpad{position:relative;width:calc(var(--u)*3.4);height:calc(var(--u)*3.4);touch-action:none}
+.dpad b{position:absolute;background:var(--btn);box-shadow:0 3px 0 rgba(0,0,0,.3);transition:filter .05s}
+.dpad b.on{filter:brightness(1.8)}
+.dpad .u{left:34%;top:0;width:32%;height:42%;border-radius:8px 8px 2px 2px}
+.dpad .d{left:34%;bottom:0;width:32%;height:42%;border-radius:2px 2px 8px 8px}
+.dpad .l{left:0;top:34%;width:42%;height:32%;border-radius:8px 2px 2px 8px}
+.dpad .r{right:0;top:34%;width:42%;height:32%;border-radius:2px 8px 8px 2px}
+.dpad:before{content:"";position:absolute;left:34%;top:34%;width:32%;height:32%;background:var(--btn)}
+.stick{position:relative;width:calc(var(--u)*3.5);height:calc(var(--u)*3.5);border-radius:50%;background:radial-gradient(circle,rgba(0,0,0,.28) 0 55%,rgba(0,0,0,.12) 56%);border:2px solid rgba(0,0,0,.25);touch-action:none}
+.stick i{position:absolute;left:22.5%;top:22.5%;width:55%;height:55%;border-radius:50%;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--btn) 70%,#fff),var(--btn));box-shadow:0 4px 8px rgba(0,0,0,.4)}
+.stick.click i{outline:3px solid var(--f0)}
+#drawer{position:fixed;right:0;top:0;bottom:0;width:min(370px,82vw);background:var(--panel);color:var(--text);border-left:1px solid var(--line);padding:calc(14px + env(safe-area-inset-top,0px)) 16px 20px;overflow-y:auto;touch-action:pan-y;z-index:5;transform:translateX(102%);transition:transform .2s}
+#drawer.open{transform:none}
+#drawer h2{font-size:17px;margin:0 0 10px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row input[type=range]{width:46%;accent-color:var(--acc)}
+.row input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
+.row b{color:var(--muted);font-weight:600;margin-left:6px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.acts button{flex:1;border:1px solid var(--line);background:transparent;color:var(--text);font:inherit;padding:9px 10px;border-radius:10px}
+#mon{font:12px/1.5 ui-monospace,Menlo,monospace;color:var(--muted);white-space:pre;margin:6px 0 0}
+#toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--text);color:var(--bg);padding:9px 16px;border-radius:999px;opacity:0;transition:.2s;pointer-events:none;z-index:9;max-width:86vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#rot{display:none;position:fixed;inset:0;z-index:8;background:var(--bg);color:var(--text);place-items:center;text-align:center;font-size:18px;padding:30px}
+@media (orientation:portrait){#rot{display:grid}}
+</style>
+</head>
+<body>
+<header id="bar">
+  <nav id="tabs"></nav>
+  <button class="pill" id="bt" data-s="off"><i class="dot"></i><span>Joystick: parear</span></button>
+  <button id="gear" aria-label="Ajustes">⚙</button>
+</header>
+<main id="pad"></main>
+<aside id="drawer">
+  <h2>Ajustes</h2>
+  <label class="row"><span>Vibração ao tocar</span><input type="checkbox" data-k="hap"></label>
+  <label class="row"><span>Zona morta<b id="v_dz"></b></span><input type="range" min="0" max="35" data-k="dz"></label>
+  <label class="row"><span>Sensibilidade<b id="v_sens"></b></span><input type="range" min="50" max="200" data-k="sens"></label>
+  <label class="row"><span>Gatilhos progressivos (L2/R2)</span><input type="checkbox" data-k="prog"></label>
+  <label class="row"><span>Toque duplo no analógico = L3/R3</span><input type="checkbox" data-k="dbl"></label>
+  <label class="row"><span>Giroscópio no analógico direito</span><input type="checkbox" data-k="gyro"></label>
+  <label class="row"><span>Inverter eixo vertical do giroscópio</span><input type="checkbox" data-k="inv"></label>
+  <label class="row"><span>Manter a tela ligada</span><input type="checkbox" data-k="wake"></label>
+  <div class="acts">
+    <button id="cal">Calibrar giroscópio</button>
+    <button id="fs">Tela cheia</button>
+    <button id="disc">Desconectar</button>
+    <button id="rst">Restaurar padrões</button>
+  </div>
+  <h2>Monitor de entrada</h2>
+  <pre id="mon"></pre>
+  <p style="color:var(--muted);font-weight:500;font-size:13px">Para parear: toque em “Joystick: parear”, depois escolha “Joystick” na lista de Bluetooth do dispositivo que vai receber os comandos.</p>
+  <div class="acts"><button id="close">Fechar</button></div>
+</aside>
+<div id="toast"></div>
+<div id="rot">Gire o celular para o modo paisagem ↻</div>
+<script>
+const $=s=>document.querySelector(s),pad=$('#pad');
+const MODELS={
+ ps5:{n:'PS5',lay:'ps',sym:['✕','○','□','△'],sh:['L1','R1','L2','R2'],mid:[['Touchpad',13,'wide'],['Create',8],['PS',12,'home'],['Options',9]],pad:'linear-gradient(160deg,#f6f7fb,#c9cfdf)',btn:'#1b1e29',ink:'#fff',lab:'#2a2f40',f:['#7fb2ff','#ff7b8a','#ff9fd0','#4fe0a4']},
+ x360:{n:'Xbox 360',lay:'xb',sym:['A','B','X','Y'],sh:['LB','RB','LT','RT'],mid:[['Back',8],['Guide',12,'home'],['Start',9]],pad:'linear-gradient(160deg,#f3f3ef,#bfc1ba)',btn:'#2a2d29',ink:'#fff',lab:'#2a2d29',f:['#5dc21e','#e0372a','#2c82e0','#f0b92b']},
+ ps3:{n:'PS3',lay:'ps',sym:['✕','○','□','△'],sh:['L1','R1','L2','R2'],mid:[['Select',8],['PS',12,'home'],['Start',9]],pad:'linear-gradient(160deg,#30333c,#0c0d11)',btn:'#171920',ink:'#e9ecf5',lab:'#aab0c2',f:['#6aa3ff','#ff6b6b','#ff9ccf','#4ad07f']},
+ xss:{n:'Xbox Series S',lay:'xb',sym:['A','B','X','Y'],sh:['LB','RB','LT','RT'],mid:[['View',8],['Xbox',12,'home'],['Menu',9],['Share',13]],pad:'linear-gradient(160deg,#fbfbfb,#d4d6da)',btn:'#25272b',ink:'#fff',lab:'#25272b',f:['#6cc24a','#ee5a4d','#4a9be8','#f5c242']}
+};
+const DEF={hap:1,dz:8,sens:100,prog:1,dbl:1,gyro:0,inv:0,wake:0,model:'ps5'};
+let cfg={...DEF};
+try{Object.assign(cfg,JSON.parse(localStorage.getItem('joy.cfg')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('joy.cfg',JSON.stringify(cfg))}catch(e){}};
+const S={m:0,lx:0,ly:0,rx:0,ry:0,lt:0,rt:0,ltT:0,rtT:0,d:{u:0,d:0,l:0,r:0},rOn:0,gx:0,gy:0};
+const A=window.Android||null;let pps=0,sent=0,lastKey='',lastSend=0;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2200)}
+const buzz=ms=>{if(cfg.hap&&navigator.vibrate)try{navigator.vibrate(ms)}catch(e){}};
+const setBit=(b,v)=>{S.m=v?S.m|(1<<b):S.m&~(1<<b)};
+
+function build(k){
+ const M=MODELS[k];cfg.model=k;save();pad.dataset.model=k;pad.dataset.lay=M.lay;
+ pad.style.cssText=`--pad:${M.pad};--btn:${M.btn};--ink:${M.ink};--lab:${M.lab};--f0:${M.f[0]};--f1:${M.f[1]};--f2:${M.f[2]};--f3:${M.f[3]}`;
+ pad.innerHTML=`<div class="sl"><div class="btn sh tr" data-b="6" data-t="lt">${M.sh[2]}</div><div class="btn sh" data-b="4">${M.sh[0]}</div></div>
+ <div class="sr"><div class="btn sh" data-b="5">${M.sh[1]}</div><div class="btn sh tr" data-b="7" data-t="rt">${M.sh[3]}</div></div>
+ <div class="mid">${M.mid.map(([n,b,c])=>`<div class="btn m ${c||''}" data-b="${b}">${n}</div>`).join('')}</div>
+ <div class="dp"><div class="dpad"><b class="u"></b><b class="d"></b><b class="l"></b><b class="r"></b></div></div>
+ <div class="fc"><div class="face">${[0,1,2,3].map(i=>`<div class="btn f${i}" data-b="${i}">${M.sym[i]}</div>`).join('')}</div></div>
+ <div class="stick ls"><i></i></div><div class="stick rs"><i></i></div>`;
+ pad.querySelectorAll('[data-b]').forEach(bindBtn);
+ bindDpad(pad.querySelector('.dpad'));bindStick(pad.querySelector('.ls'),'l');bindStick(pad.querySelector('.rs'),'r');
+ document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));
+}
+function bindBtn(el){
+ const b=+el.dataset.b,t=el.dataset.t;
+ el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);setBit(b,1);if(t)S[t+'T']=1;el.classList.add('on');buzz(t?18:10)});
+ const up=()=>{setBit(b,0);if(t)S[t+'T']=0;el.classList.remove('on')};
+ el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+}
+function bindStick(el,side){
+ const th=el.querySelector('i');let id=null,lastUp=0,bit=side==='l'?10:11;
+ const calc=e=>{const r=el.getBoundingClientRect(),R=r.width/2;let dx=(e.clientX-r.left-R)/R,dy=(e.clientY-r.top-R)/R;const L=Math.hypot(dx,dy);
+  if(L>1){dx/=L;dy/=L}th.style.transform=`translate(${dx*R*.45}px,${dy*R*.45}px)`;
+  const dz=cfg.dz/100;let m=Math.max(0,(Math.min(L,1)-dz)/(1-dz));m=Math.min(1,m*cfg.sens/100);
+  const n=L||1;S[side+'x']=dx/n*m;S[side+'y']=dy/n*m};
+ el.addEventListener('pointerdown',e=>{e.preventDefault();id=e.pointerId;el.setPointerCapture(id);
+  if(cfg.dbl&&performance.now()-lastUp<280){setBit(bit,1);el.classList.add('click');buzz(25)}
+  if(side==='r')S.rOn=1;calc(e)});
+ el.addEventListener('pointermove',e=>{if(e.pointerId===id)calc(e)});
+ const end=e=>{if(e.pointerId!==id)return;id=null;lastUp=performance.now();th.style.transform='';S[side+'x']=S[side+'y']=0;if(side==='r')S.rOn=0;setBit(bit,0);el.classList.remove('click')};
+ el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+}
+function bindDpad(el){
+ const arms={u:el.querySelector('.u'),d:el.querySelector('.d'),l:el.querySelector('.l'),r:el.querySelector('.r')};let id=null;
+ const upd=e=>{const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5,t=.17;
+  S.d={u:y<-t,d:y>t,l:x<-t,r:x>t};for(const k in arms)arms[k].classList.toggle('on',!!S.d[k])};
+ el.addEventListener('pointerdown',e=>{e.preventDefault();id=e.pointerId;el.setPointerCapture(id);upd(e);buzz(10)});
+ el.addEventListener('pointermove',e=>{if(e.pointerId===id)upd(e)});
+ const end=()=>{id=null;S.d={u:0,d:0,l:0,r:0};for(const k in arms)arms[k].classList.remove('on')};
+ el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+}
+function hat(){const {u,d,l,r}=S.d;return u&&r?2:r&&d?4:d&&l?6:l&&u?8:u?1:r?3:d?5:l?7:0}
+
+function tick(){
+ const k=cfg.prog?.35:1;
+ S.lt+=(S.ltT-S.lt)*k;S.rt+=(S.rtT-S.rt)*k;
+ if(Math.abs(S.lt-S.ltT)<.02)S.lt=S.ltT;if(Math.abs(S.rt-S.rtT)<.02)S.rt=S.rtT;
+ let rx=S.rx,ry=S.ry;
+ if(cfg.gyro&&!S.rOn){const g=v=>Math.abs(v)<.06?0:v;rx=g(S.gx);ry=g(S.gy)}
+ const q=v=>Math.round((clamp(v,-1,1)+1)*127.5);
+ const rep=[S.m,hat(),q(S.lx),q(S.ly),q(rx),q(ry),Math.round(S.lt*255),Math.round(S.rt*255)];
+ const key=rep.join(),now=performance.now();
+ if(key!==lastKey||now-lastSend>120){lastKey=key;lastSend=now;sent++;if(A)try{A.report(key)}catch(e){}}
+}
+setInterval(tick,8);
+setInterval(()=>{pps=sent*4;sent=0;if($('#drawer').classList.contains('open'))mon()},250);
+function mon(){
+ const f=v=>(v>=0?'+':'')+v.toFixed(2),on=[];for(let i=0;i<16;i++)if(S.m>>i&1)on.push(i);
+ $('#mon').textContent=`botões  ${on.join(' ')||'-'}\nhat     ${hat()}\nL  ${f(S.lx)} ${f(S.ly)}\nR  ${f(S.rx)} ${f(S.ry)}\nL2 ${S.lt.toFixed(2)}  R2 ${S.rt.toFixed(2)}\nenvio   ${pps}/s ${A?'(Bluetooth)':'(demo)'}`}
+
+/* giroscópio */
+let raw=[0,0],base=[0,0];
+function onOri(e){raw=[e.beta||0,e.gamma||0];const a=(screen.orientation&&screen.orientation.angle)||0,b=raw[0]-base[0],g=raw[1]-base[1];let x,y;
+ if(a===90){x=b;y=g}else if(a===270){x=-b;y=-g}else{x=g;y=b}
+ S.gx=clamp(x/30,-1,1);S.gy=clamp((cfg.inv?-1:1)*y/30,-1,1)}
+async function gyroOn(){
+ try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission){if(await DeviceOrientationEvent.requestPermission()!=='granted')throw 0}
+ window.addEventListener('deviceorientation',onOri);base=[...raw]}catch(e){cfg.gyro=0;sync();toast('Giroscópio indisponível')}}
+function gyroOff(){window.removeEventListener('deviceorientation',onOri);S.gx=S.gy=0}
+let wl=null;
+async function wake(){try{if(cfg.wake){wl=await navigator.wakeLock.request('screen')}else if(wl){wl.release();wl=null}}catch(e){}}
+
+/* ajustes */
+function sync(){document.querySelectorAll('[data-k]').forEach(i=>{if(i.type==='checkbox')i.checked=!!cfg[i.dataset.k];else i.value=cfg[i.dataset.k]});$('#v_dz').textContent=cfg.dz+'%';$('#v_sens').textContent=(cfg.sens/100).toFixed(1)+'x'}
+document.querySelectorAll('[data-k]').forEach(i=>i.addEventListener('input',()=>{const k=i.dataset.k;cfg[k]=i.type==='checkbox'?+i.checked:+i.value;save();sync();
+ if(k==='gyro')cfg.gyro?gyroOn():gyroOff();if(k==='wake')wake()}));
+$('#gear').onclick=()=>$('#drawer').classList.toggle('open');
+$('#close').onclick=()=>$('#drawer').classList.remove('open');
+$('#cal').onclick=()=>{base=[...raw];toast('Giroscópio calibrado')};
+$('#fs').onclick=async()=>{try{await document.documentElement.requestFullscreen();screen.orientation.lock('landscape')}catch(e){toast('Tela cheia indisponível aqui')}};
+$('#rst').onclick=()=>{cfg={...DEF,model:cfg.model};save();sync();gyroOff();wake();toast('Padrões restaurados')};
+$('#disc').onclick=()=>{if(A)try{A.disconnect()}catch(e){}else toast('Modo demonstração: sem conexão real')};
+$('#bt').onclick=()=>{if(A){try{A.pair()}catch(e){}}else toast('Demonstração: o Bluetooth real funciona no app Android')};
+const ST={off:'Joystick: parear',ready:'Joystick: visível',connecting:'Conectando…',connected:'Conectado'};
+window.onBt=(s,n)=>{const b=$('#bt');b.dataset.s=s;b.querySelector('span').textContent=s==='connected'&&n?'Conectado: '+n:ST[s];if(s==='connected')toast('Joystick conectado');if(s==='off'&&!A)return};
+if(!A)$('#bt span').textContent='Demonstração';
+$('#tabs').innerHTML=Object.entries(MODELS).map(([k,m])=>`<button data-k="${k}">${m.n}</button>`).join('');
+$('#tabs').onclick=e=>{const k=e.target.dataset&&e.target.dataset.k;if(k&&MODELS[k])build(k)};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){S.m=0;S.ltT=S.rtT=0;S.d={u:0,d:0,l:0,r:0}}else wake()});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+if(!MODELS[cfg.model])cfg.model='ps5';
+sync();build(cfg.model);if(cfg.gyro)gyroOn();
+</script>
+</body>
+</html>
