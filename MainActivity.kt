@@ -14,6 +14,7 @@ import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import java.util.concurrent.Executors
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 
 @SuppressLint("MissingPermission", "SetJavaScriptEnabled")
 class MainActivity : Activity() {
@@ -112,6 +113,13 @@ class MainActivity : Activity() {
         @JavascriptInterface fun pair() = runOnUiThread {
             startActivity(Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE)
                 .putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 300))
+        }
+        @JavascriptInterface fun scanQr() = runOnUiThread {
+            GmsBarcodeScanning.getClient(this@MainActivity).startScan()
+                .addOnSuccessListener { b ->
+                    val q = (b.rawValue ?: "").replace("'", "").replace("\\", "")
+                    web.evaluateJavascript("window.onQr&&onQr('$q')", null)
+                }
         }
         @JavascriptInterface fun disconnect() { host?.let { hid?.disconnect(it) } }
         @JavascriptInterface fun vibrate(ms: Int) {
